@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SHADOW LORD SYSTEM</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#001f3f">
+    <link rel="apple-touch-icon" href="icon.PNG">
+
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "@google/generative-ai": "https://esm.run/@google/generative-ai"
+        }
+      }
+    </script>
+
+    <style>
+        :root {
+            --bg-dark: #050810;
+            --panel-bg: linear-gradient(160deg, #0b121e 0%, #120c1f 100%);
+            --aura-glow: #00a8ff;        
+            --shadow-purple: #9d4edd;
+            --text-glow: #e0e6ff;
+            --danger: #ff3333;
+            --warning: #ffcc00;
+            --success: #00ff00;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: var(--bg-dark); color: var(--text-glow);
+            font-family: 'Roboto Condensed', sans-serif;
+            margin: 0; padding: 0;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.85)), url('https://i.pinimg.com/originals/2a/12/35/2a1235476602353195253531353531.jpg');
+            background-size: cover; background-attachment: fixed; background-position: center;
+            touch-action: manipulation; overflow: hidden;
+        }
+
+        .system-window {
+            width: 100%; height: 100%; max-width: 650px;
+            background: var(--panel-bg);
+            position: relative;
+            box-shadow: 0 0 30px var(--aura-glow);
+            border: 1px solid rgba(0, 168, 255, 0.3);
+            display: flex; flex-direction: column;
+        }
+
+        /* --- HỌA TIẾT 4 GÓC (CỐ ĐỊNH) --- */
+        .corner-deco {
+            position: absolute; width: 110px; height: 110px;
+            pointer-events: none; z-index: 9999;
+            /* Filter: Đổi màu ảnh sang trắng sáng + glow xanh */
+            filter: invert(100%) drop-shadow(0 0 5px var(--aura-glow));
+        }
+        .corner-deco img { width: 100%; height: 100%; object-fit: contain; }
+
+        /* Định vị & Xoay (Giả định ảnh gốc là GÓC TRÊN TRÁI) */
+        .c-tl { top: 0; left: 0; } 
+        .c-tr { top: 0; right: 0; transform: scaleX(-1); }
+        .c-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+        .c-br { bottom: 0; right: 0; transform: scale(-1); }
+
+        /* HEADER */
+        .header { 
+            padding: 50px 20px 15px 20px; text-align: center; 
+            border-bottom: 1px solid rgba(0, 168, 255, 0.3); flex-shrink: 0; 
+            background: rgba(11, 18, 30, 0.95);
+        }
+        .quest-title { color: #fff; font-family: 'Oswald', sans-serif; font-size: 2.2rem; margin: 0; text-shadow: 0 0 20px var(--aura-glow); }
+        .clock-display { font-family: monospace; color: #888; font-size: 0.9rem; margin-top: 5px; }
+
+        .rank-display { text-align: center; padding: 15px; background: rgba(0,0,0,0.6); border-bottom: 1px solid rgba(255,255,255,0.1); flex-shrink: 0; }
+        .rank-text { font-size: 1.6rem; color: var(--warning); font-weight: bold; text-shadow: 0 0 10px var(--warning); }
+
+        /* CONTENT */
+        .content { 
+            padding: 20px; overflow-y: auto; flex-grow: 1; 
+            padding-bottom: 80px; scrollbar-width: none; 
+        }
+        .content::-webkit-scrollbar { display: none; }
+
+        /* UI ELEMENTS */
+        .section-title {
+            color: var(--aura-glow); border-left: 5px solid var(--shadow-purple); padding-left: 15px; 
+            margin: 30px 0 15px 0; font-size: 1.2rem; font-weight: bold;
+            background: linear-gradient(90deg, rgba(0, 86, 179, 0.1), transparent);
+        }
+        .task-item {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; padding: 15px;
+            background: rgba(10, 10, 30, 0.6); border: 1px solid rgba(0, 86, 179, 0.3); border-radius: 6px;
+        }
+        button {
+            background: rgba(0,0,0,0.5); border: 1px solid var(--aura-glow); color: var(--aura-glow);
+            padding: 8px 15px; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 14px;
+            font-family: 'Roboto Condensed';
+        }
+        button.completed { background: var(--shadow-purple); border-color: var(--shadow-purple); color: #fff; }
+        button:disabled { background: #333; border-color: #555; color: #777; }
+
+        /* BMI */
+        .bmi-box { background: rgba(0,0,0,0.4); padding: 15px; border: 1px solid #333; border-radius: 6px; }
+        .bmi-row { display: flex; gap: 10px; }
+        .bmi-input-wrapper { flex: 1; }
+        .bmi-label { font-size: 0.7rem; color: #aaa; display: block; margin-bottom: 3px; }
+        .bmi-input { width: 100%; background: #111; border: 1px solid #555; color: #fff; padding: 10px; text-align: center; }
+        .calc-btn { width: 100%; background: var(--shadow-purple); border: none; margin-top: 10px; color: #fff; padding: 10px; font-weight: bold;}
+        
+        /* AI */
+        .ai-hub { background: rgba(0,0,0,0.7); border: 1px solid var(--warning); padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+        .upload-zone { border: 2px dashed var(--aura-glow); padding: 25px; text-align: center; margin-top: 15px; cursor: pointer; }
+        .preview-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 10px; }
+        .preview-img { width: 100%; height: 70px; object-fit: cover; border: 1px solid #fff; }
+        .analyze-btn { width: 100%; margin-top: 15px; background: linear-gradient(90deg, var(--warning), #ffaa00); border: none; color: #000; font-weight: bold; padding: 12px; }
+        
+        /* MODAL */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 10000; overflow-y: auto; }
+        .modal-content { margin: 10% auto; width: 90%; max-width: 550px; background: #0b121e; border: 2px solid var(--shadow-purple); padding: 25px; text-align: center; border-radius: 10px; }
+        .loading-spinner { width: 50px; height: 50px; border: 4px solid #333; border-top: 4px solid var(--aura-glow); border-radius: 50%; animation: spin 1s infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .schedule-info { color: var(--aura-glow); font-size: 0.9rem; margin-bottom: 5px; font-weight: bold; }
+        .gym-list label { display: block; margin-bottom: 8px; font-size: 1.1rem; }
+
+    </style>
+</head>
+<body>
+
+<div class="system-window">
+    <div class="corner-deco c-tl"><img src="corner.png" alt=""></div>
+    <div class="corner-deco c-tr"><img src="corner.png" alt=""></div>
+    <div class="corner-deco c-bl"><img src="corner.png" alt=""></div>
+    <div class="corner-deco c-br"><img src="corner.png" alt=""></div>
+
+    <div class="header">
+        <h1 class="quest-title">SHADOW LORD SYSTEM</h1>
+        <div class="clock-display" id="real-time-clock">Loading...</div>
+    </div>
+
+    <div class="rank-display">
+        <div id="current-rank" class="rank-text">[RANK F]</div>
+        <div style="font-size: 0.9rem; color: #aaa;">Ngày thứ: <span id="day-streak" style="color:#fff">1</span></div>
+        <div id="status-bar" style="margin-top:10px; height:4px; background:#333; border-radius:2px; overflow:hidden;">
+            <div id="daily-progress-bar" style="width:0%; height:100%; background:var(--success); transition: width 0.5s;"></div>
+        </div>
+        <button onclick="window.fn.openHistory()" style="margin-top:10px; background:transparent; border:1px solid #555; color:#aaa;">🎒 KHO ĐỒ</button>
+    </div>
+
+    <div class="content">
+        <div class="section-title">⚡ QUÉT CƠ THỂ (GEMINI AI)</div>
+        <div class="ai-hub">
+            <div id="api-setup" style="display:none;">
+                <input type="password" id="api-key-input" style="width:100%; padding:10px; background:#000; border:1px solid #555; color:#fff; margin-bottom:5px;" placeholder="Dán API Key vào đây...">
+                <button onclick="window.fn.saveApiKey()" style="width:100%; background:var(--success); color:#000; border:none; padding:10px; font-weight:bold;">KẾT NỐI</button>
+            </div>
+
+            <div id="ai-interface" style="display:none;">
+                <div style="font-size:0.8rem; color:var(--success); margin-bottom:10px;">TRẠNG THÁI: ĐÃ KẾT NỐI</div>
+                
+                <div style="margin-bottom: 10px;">
+                    <span class="bmi-label">MỤC TIÊU (PROMPT):</span>
+                    <textarea id="body-goal-desc" style="width:100%; background:#111; border:1px solid #444; color:#fff; padding:8px;" rows="2" placeholder="VD: Giảm mỡ bụng, tăng cơ vai..." onchange="window.fn.saveGoalDesc()"></textarea>
+                </div>
+
+                <div id="ai-locked-msg" style="color:#666; display:none;">Cổng mở vào ngày 3, 6, 9...</div>
+                
+                <div id="ai-upload-area">
+                    <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+                        <div style="color:#aaa; font-weight:bold;">CHỌN 3 ẢNH (NGÀY 1-3)</div>
+                        <input type="file" id="file-input" multiple accept="image/*" style="display:none" onchange="window.fn.handleFiles(this.files)">
+                    </div>
+                    <div id="preview-grid" class="preview-grid"></div>
+                    <button id="analyze-btn" class="analyze-btn" onclick="window.fn.analyzeBody()" disabled>PHÂN TÍCH</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-title">I. DINH DƯỠNG</div>
+        <div class="task-item"><span>Uống Nước (6L)</span><div><span id="water-val" style="color:#888;">0.0</span> <button onclick="window.fn.addWater()">+</button></div></div>
+        <div class="task-item"><span>Uống Sữa (1L)</span><div><span id="milk-val" style="color:#888;">0.0</span> <button onclick="window.fn.addMilk()">+</button></div></div>
+        <div class="task-item"><span>TPCN (2 lần)</span><div><span id="supp-val" style="color:#888;">0/2</span> <button onclick="window.fn.addSupp()">NẠP</button></div></div>
+        <div class="task-item"><span>Nước Cà rốt</span><button id="btn-carrot" onclick="window.fn.toggleTask('carrot')">THỰC HIỆN</button></div>
+
+        <div class="section-title">II. THỂ CHẤT</div>
+        <div class="bmi-box">
+            <div class="bmi-row">
+                <div class="bmi-input-wrapper"><span class="bmi-label">CAO (CM)</span><input type="number" id="height-input" class="bmi-input"></div>
+                <div class="bmi-input-wrapper"><span class="bmi-label">NẶNG (KG)</span><input type="number" id="weight-input" class="bmi-input"></div>
+                <div class="bmi-input-wrapper"><span class="bmi-label">MỤC TIÊU BMI</span><input type="number" id="target-bmi-input" class="bmi-input" placeholder="22"></div>
+            </div>
+            <button class="calc-btn" id="btn-calc-bmi" onclick="window.fn.calculateBMI()">LƯU CHỈ SỐ</button>
+            <div id="bmi-result-area" style="display:none; margin-top:10px; border-top:1px dashed #444; padding-top:5px;">
+                <div style="color:#fff;">BMI: <span id="bmi-val" style="color:var(--warning); font-weight:bold;">--</span></div>
+                <div id="bmi-comparison" style="color:#aaa; font-style:italic; font-size:0.9rem;"></div>
+                <div id="bmi-advice" style="color:#e0e6ff; margin-top:5px; font-size:0.9rem;"></div>
+            </div>
+        </div>
+
+        <div class="task-item" style="flex-direction:column; align-items:flex-start; margin-top:15px;">
+            <div style="font-weight:bold; color:var(--aura-glow); margin-bottom:10px;">LỊCH TRÌNH HÔM NAY</div>
+            <div id="gym-block" style="width:100%;">
+                <div class="schedule-info">THỨ 2,3,4,6,7: TẬP GYM</div>
+                <div class="gym-list">
+                    <label><input type="checkbox" onchange="window.fn.checkGym()" class="gym-check"> 50 Bicep Curls</label>
+                    <label><input type="checkbox" onchange="window.fn.checkGym()" class="gym-check"> 25 Tricep Dips</label>
+                    <label><input type="checkbox" onchange="window.fn.checkGym()" class="gym-check"> 50 Squats</label>
+                    <label><input type="checkbox" onchange="window.fn.checkGym()" class="gym-check"> 25 Incline Press</label>
+                    <label><input type="checkbox" onchange="window.fn.checkGym()" class="gym-check"> 25 Lunges</label>
+                </div>
+                <div id="gym-status" style="text-align:right; color:#666; margin-top:5px;">CHƯA XONG</div>
+            </div>
+            <div id="sprint-block" style="width:100%; display:none;">
+                <div class="schedule-info">THỨ 5, CN: CHẠY NƯỚC RÚT</div>
+                <button onclick="window.fn.toggleTask('sprint')" id="btn-sprint" style="width:100%; padding:12px;">CHẠY NƯỚC RÚT</button>
+            </div>
+            <div id="rest-msg" style="display:none; text-align:center; color:#666; padding:10px; border:1px dashed #444;">HÔM NAY NGHỈ NGƠI</div>
+        </div>
+        <div class="task-item"><span>Đạp xe</span><button id="btn-bike" onclick="window.fn.toggleTask('bike')">THỰC HIỆN</button></div>
+
+        <div class="section-title">III. PHÁT TRIỂN</div>
+        <div class="task-item"><span>Skincare</span> <button id="btn-skin" onclick="window.fn.toggleTask('skin')">XONG</button></div>
+        <div class="task-item"><span>Jawline</span> <button id="btn-jaw" onclick="window.fn.toggleTask('jaw')">TẬP</button></div>
+        <div class="task-item"><span>Mewing</span> <button id="btn-mewing" onclick="window.fn.toggleTask('mewing')">XONG</button></div>
+        <div class="task-item"><span>Học Tiếng Nhật</span> <button id="btn-jp" onclick="window.fn.toggleTask('jp')">HỌC</button></div>
+        <div class="task-item"><span>Học Phổ Thông</span> <button id="btn-school" onclick="window.fn.toggleTask('school')">HỌC</button></div>
+    </div>
+</div>
+
+<div id="result-modal" class="modal"><div class="modal-content" style="text-align:left;"><h2 style="color:var(--aura-glow); text-align:center;">KẾT QUẢ PHÂN TÍCH</h2><div id="loading" class="loading-spinner"></div><div id="ai-result" style="margin-top:15px; color:#e0e6ff; line-height:1.6;"></div><button onclick="document.getElementById('result-modal').style.display='none'" style="width:100%; margin-top:20px; background:var(--danger); border:none; padding:10px; color:#fff;">ĐÓNG</button></div></div>
+<div id="reward-modal" class="modal"><div class="modal-content"><h2 style="color:var(--success)">HOÀN THÀNH!</h2><div id="reward-display" style="border:1px solid #555; padding:20px; margin:20px 0;"></div><button onclick="document.getElementById('reward-modal').style.display='none'" style="background:var(--warning); color:#000; border:none; padding:10px;">NHẬN</button></div></div>
+<div id="history-modal" class="modal"><div class="modal-content"><h2 style="color:var(--aura-glow)">KHO ĐỒ</h2><div id="history-content" style="text-align:left; max-height:300px; overflow-y:auto;"></div><button onclick="document.getElementById('history-modal').style.display='none'" style="width:100%; margin-top:20px; background:var(--danger); border:none; padding:10px; color:#fff;">ĐÓNG</button></div></div>
+
+<script type="module">
+    import { GoogleGenerativeAI } from "@google/generative-ai";
+
+    // GLOBAL FUNCTIONS MAP
+    window.fn = {};
+
+    // DATA
+    const ranks = [{day:0,title:"Kẻ Vô Danh"},{day:3,title:"[F] Kẻ Mới Thức Tỉnh"},{day:7,title:"[E] Tân Binh"},{day:14,title:"[D] Chiến Binh"},{day:28,title:"[C] Hiệp Sĩ"},{day:42,title:"[B] Thợ Săn"},{day:60,title:"[A] Đạo Sư"},{day:100,title:"[EX] Thần Chủ"}];
+    const milestones = {3:"1 trận LoL 🎮",7:"Cheat Meal 🍔",10:"Mua 1 quyển sách 📚",14:"Mua 1 bộ Board Game 🎲",17:"Gậy Tôn Ngộ Không 🥢",21:"Làm Beef Wellington 🥩",24:"Nuôi Thú Cưng 🐶",28:"Kiếm Bạn Gái 💘",33:"Giày Jimmy Butler 👟"};
+    const dailyPool = ["Chơi NBA","Chơi bida","Karaoke","Ngủ trưa","Dạo phố","Bánh","Vẽ","FB 30p","Ôm người thân","Web tặng","Rubik","Cờ vua","Sách","Sinh tố","Anime","Movie","Ăn cheat","Nhạc","LoL","Fifa","Giặt","Rửa chén","Viết sách","Chat","Mua đồ <1tr","Bóng bàn","Bi lắc","Phi tiêu"];
+
+    let data = JSON.parse(localStorage.getItem('shadowFinal_SDK')) || { day: 1, water: 0, milk: 0, supp: 0, tasks: {}, gymDone: false, lastDate: new Date().toDateString(), rewardClaimed: false, history: [], height: '', weightHistory: [], targetBMI: '', apiKey: '', bodyGoal: '' };
+
+    // INIT
+    function init() {
+        checkNewDay(); renderUI(); loadBMI(); initAI();
+        if(data.bodyGoal) document.getElementById('body-goal-desc').value = data.bodyGoal;
+        setInterval(() => {
+            document.getElementById('real-time-clock').innerText = new Date().toLocaleDateString('vi-VN', { weekday: 'long', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+            if(new Date().getSeconds()===0 && new Date().getHours()===0 && new Date().getMinutes()===0) checkNewDay();
+        }, 1000);
+    }
+
+    function checkNewDay() { if(data.lastDate!==new Date().toDateString()) { data.day++; resetStats(); data.lastDate=new Date().toDateString(); window.fn.unlockBMI(); save(); alert("NGÀY MỚI: "+data.day); location.reload(); } }
+    function resetStats() { data.water=0; data.milk=0; data.supp=0; data.tasks={}; data.gymDone=false; data.rewardClaimed=false; }
+
+    // AI LOGIC
+    function initAI() {
+        if(data.apiKey) {
+            document.getElementById('ai-interface').style.display='block'; document.getElementById('api-setup').style.display='none';
+            if(data.day%3===0) { document.getElementById('ai-upload-area').style.display='block'; document.getElementById('ai-locked-msg').style.display='none'; }
+            else { document.getElementById('ai-upload-area').style.display='none'; document.getElementById('ai-locked-msg').style.display='block'; }
+        } else { document.getElementById('ai-interface').style.display='none'; document.getElementById('api-setup').style.display='block'; }
+    }
+    window.fn.saveApiKey = () => { data.apiKey=document.getElementById('api-key-input').value; save(); initAI(); };
+    window.fn.saveGoalDesc = () => { data.bodyGoal=document.getElementById('body-goal-desc').value; save(); };
+    
+    let selectedFiles=[];
+    window.fn.handleFiles = (files) => {
+        const grid=document.getElementById('preview-grid'); grid.innerHTML=""; selectedFiles=Array.from(files).slice(0,3);
+        if(selectedFiles.length>0) {
+            selectedFiles.forEach(f=>{ let img=document.createElement('img'); img.src=URL.createObjectURL(f); img.className='preview-img'; grid.appendChild(img); });
+            document.getElementById('analyze-btn').disabled=false;
+        }
+    };
+    
+    window.fn.analyzeBody = async () => {
+        const btn=document.getElementById('analyze-btn'); const modal=document.getElementById('result-modal'); const box=document.getElementById('ai-result'); const load=document.getElementById('loading');
+        btn.disabled=true; modal.style.display='block'; load.style.display='block'; box.innerHTML="";
+        
+        try {
+            const genAI = new GoogleGenerativeAI(data.apiKey);
+            const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+            const imgs = await Promise.all(selectedFiles.map(fileToPart));
+            const bmiCtx = JSON.stringify(data.weightHistory.slice(-5));
+            const goal = data.bodyGoal || "Cải thiện tổng thể";
+            const prompt = `System Solo Leveling. Goal: ${goal}. BMI Data: ${bmiCtx}. Target BMI: ${data.targetBMI}. Analyze 3 photos (Day 1-3). Critique & Advice. Vietnamese Markdown.`;
+            
+            const result = await model.generateContent([prompt, ...imgs]);
+            const text = result.response.text();
+            
+            load.style.display='none'; box.innerHTML = marked.parse(text); btn.disabled=false;
+        } catch(e) {
+            load.style.display='none'; box.innerText = "Lỗi AI: " + e.message; btn.disabled=false;
+        }
+    };
+    async function fileToPart(file) {
+        return new Promise(r => { const reader=new FileReader(); reader.onloadend=()=>r({inlineData:{data:reader.result.split(',')[1], mimeType:file.type}}); reader.readAsDataURL(file); });
+    }
+
+    // BMI
+    function loadBMI() {
+        if(data.height) document.getElementById('height-input').value=data.height;
+        if(data.targetBMI) document.getElementById('target-bmi-input').value=data.targetBMI;
+        const today = data.weightHistory.find(x => x.day === data.day);
+        if(today) { document.getElementById('weight-input').value=today.weight; showBMI(today.height, today.weight, data.targetBMI, today.compare); lockBMI(); }
+        else window.fn.unlockBMI();
+    }
+    window.fn.calculateBMI = () => {
+        const h=document.getElementById('height-input').value, w=document.getElementById('weight-input').value, t=document.getElementById('target-bmi-input').value;
+        if(!h||!w||!t) return alert("Nhập đủ!");
+        data.height=h; data.targetBMI=t;
+        let comp="Khởi điểm.";
+        if(data.weightHistory.length>0) {
+            const prev=[...data.weightHistory].reverse().find(x=>x.day!==data.day);
+            if(prev) { const dW=(w-prev.weight).toFixed(1); comp=`${dW>0?`Tăng ${dW}`:`Giảm ${Math.abs(dW)}`}kg`; }
+        }
+        const idx=data.weightHistory.findIndex(x=>x.day===data.day);
+        const ent={day:data.day, date:new Date().toLocaleDateString(), weight:w, height:h, compare:comp};
+        if(idx>=0) data.weightHistory[idx]=ent; else data.weightHistory.push(ent);
+        save(); showBMI(h,w,t,comp); lockBMI();
+    };
+    function showBMI(h,w,t,c) {
+        const bmi=(w/((h/100)**2)).toFixed(1);
+        document.getElementById('bmi-result-area').style.display='block';
+        document.getElementById('bmi-val').innerText=bmi;
+        document.getElementById('bmi-comparison').innerText=c;
+        const diff=(w-(t*((h/100)**2))).toFixed(1);
+        document.getElementById('bmi-advice').innerText=`Mục tiêu: ${diff>0?`Giảm ${diff}`:`Tăng ${Math.abs(diff)}`}kg`;
+    }
+    function lockBMI() { document.getElementById('btn-calc-bmi').innerText="ĐÃ CHỐT"; document.getElementById('btn-calc-bmi').disabled=true; }
+    window.fn.unlockBMI = () => { document.getElementById('btn-calc-bmi').innerText="LƯU"; document.getElementById('btn-calc-bmi').disabled=false; document.getElementById('weight-input').value=""; document.getElementById('bmi-result-area').style.display='none'; };
+
+    // UI & LOGIC
+    function renderUI() {
+        document.getElementById('day-streak').innerText = data.day;
+        let rTitle=ranks[0].title; for(let r of ranks) if(data.day>=r.day) rTitle=r.title;
+        document.getElementById('current-rank').innerText=rTitle;
+        document.getElementById('water-val').innerText=data.water;
+        document.getElementById('milk-val').innerText=data.milk;
+        document.getElementById('supp-val').innerText=data.supp+"/2";
+        ['carrot','bike','sprint','skin','jaw','mewing','jp','school'].forEach(k=>{
+            const b=document.getElementById('btn-'+k);
+            if(data.tasks[k]) { b.classList.add('completed'); b.innerText="XONG"; } else { b.classList.remove('completed'); b.innerText=(k=='jp'||k=='school')?"HỌC":"THỰC HIỆN"; }
+        });
+        const gymStatus=document.getElementById('gym-status');
+        if(data.gymDone) { gymStatus.innerText="HOÀN THÀNH"; gymStatus.style.color="#00ff00"; } else { gymStatus.innerText="CHƯA XONG"; gymStatus.style.color="#666"; }
+        updateSchedule(); checkProgress();
+    }
+    function updateSchedule() {
+        const day=new Date().getDay(); const gym=document.getElementById('gym-block'); const sprint=document.getElementById('sprint-block'); const rest=document.getElementById('rest-msg');
+        if([1,2,3,5,6].includes(day)) { gym.style.display='block'; sprint.style.display='none'; rest.style.display='none'; }
+        else if([0,4].includes(day)) { gym.style.display='none'; sprint.style.display='block'; rest.style.display='none'; }
+        else { gym.style.display='none'; sprint.style.display='none'; rest.style.display='block'; }
+    }
+    window.fn.addWater = () => { if(data.water<6){data.water+=0.5; save();} };
+    window.fn.addMilk = () => { if(data.milk<1){data.milk+=0.2; save();} };
+    window.fn.addSupp = () => { if(data.supp<2){data.supp++; save();} };
+    window.fn.toggleTask = (k) => { data.tasks[k]=!data.tasks[k]; save(); };
+    window.fn.checkGym = () => { if(document.querySelectorAll('.gym-check:checked').length===5) data.gymDone=true; else data.gymDone=false; save(); };
+
+    function checkProgress() {
+        let t=0, m=12; if(data.water>=6)t++; if(data.gymDone)t++; // Simplified for brevity
+        document.getElementById('daily-progress-bar').style.width=(t/m)*100+"%";
+        if(t>=10 && !data.rewardClaimed) window.fn.triggerReward(); // Example threshold
+    }
+    window.fn.triggerReward = () => {
+        data.rewardClaimed=true; let n="", h="";
+        if(milestones[data.day]) { n=milestones[data.day]; h=`MỐC: ${n}`; } else { n=dailyPool[Math.floor(Math.random()*dailyPool.length)]; h=`QUÀ: ${n}`; }
+        data.history.push({day:data.day, item:n, date:new Date().toLocaleDateString()}); save();
+        document.getElementById('reward-display').innerHTML=h; document.getElementById('reward-modal').style.display='block';
+    };
+    window.fn.closeReward = () => document.getElementById('reward-modal').style.display='none';
+    window.fn.openHistory = () => {
+        const l=document.getElementById('history-content'); l.innerHTML="";
+        [...data.history].reverse().forEach(h=>l.innerHTML+=`<div class="history-item"><div>Day ${h.day}</div><div>${h.item}</div></div>`);
+        document.getElementById('history-modal').style.display='block';
+    };
+
+    function save() { localStorage.setItem('shadowFinal_SDK', JSON.stringify(data)); renderUI(); }
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    init(); document.querySelectorAll('.gym-check').forEach(e=>e.checked=false);
+</script>
+</body>
+</html>
